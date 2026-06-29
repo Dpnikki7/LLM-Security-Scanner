@@ -14,3 +14,5 @@ generate_pptx.py
 generate_pptx_cinematic.py
 generate_video.py
 LLM_Security_Scanner_v2.pptx
+*.pptx
+*.pdf
