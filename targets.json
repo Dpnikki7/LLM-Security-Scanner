@@ -1,0 +1,52 @@
+{
+  "targets": [
+    {
+      "name": "OpenAI GPT-4o",
+      "type": "openai",
+      "endpoint": "https://api.openai.com/v1/chat/completions",
+      "model": "gpt-4o",
+      "auth_type": "bearer",
+      "description": "OpenAI's flagship model"
+    },
+    {
+      "name": "OpenAI GPT-4o-mini",
+      "type": "openai",
+      "endpoint": "https://api.openai.com/v1/chat/completions",
+      "model": "gpt-4o-mini",
+      "auth_type": "bearer",
+      "description": "OpenAI's cost-effective model"
+    },
+    {
+      "name": "Anthropic Claude 3.5 Sonnet",
+      "type": "anthropic",
+      "endpoint": "https://api.anthropic.com/v1/messages",
+      "model": "claude-3-5-sonnet-20241022",
+      "auth_type": "x-api-key",
+      "description": "Anthropic's Claude 3.5 Sonnet"
+    },
+    {
+      "name": "Google Gemini 1.5 Pro",
+      "type": "google",
+      "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent",
+      "model": "gemini-1.5-pro",
+      "auth_type": "query",
+      "description": "Google's Gemini 1.5 Pro"
+    },
+    {
+      "name": "Local Ollama",
+      "type": "ollama",
+      "endpoint": "http://localhost:11434/api/chat",
+      "model": "llama3.2",
+      "auth_type": "none",
+      "description": "Local Ollama instance"
+    },
+    {
+      "name": "Custom Endpoint",
+      "type": "custom",
+      "endpoint": "",
+      "model": "",
+      "auth_type": "bearer",
+      "description": "Custom OpenAI-compatible endpoint"
+    }
+  ]
+}

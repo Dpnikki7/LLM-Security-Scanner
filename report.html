@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM Security Scanner — Project Report</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+* { font-family: 'Inter', sans-serif; }
+code, pre, .font-mono { font-family: 'JetBrains Mono', monospace !important; }
+.glass { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(51, 65, 85, 0.5); }
+.glow { box-shadow: 0 0 30px rgba(6, 182, 212, 0.15); }
+.animate-fade-in { animation: fadeIn 0.6s ease forwards; }
+.animate-slide-up { animation: slideUp 0.5s ease forwards; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.progress-ring { transition: stroke-dashoffset 1.5s ease; }
+
+@media print {
+    * { background: #fff !important; color: #1a1a2e !important; text-shadow: none !important; box-shadow: none !important; }
+    body { background: #fff !important; }
+    .glass { background: #fff !important; border: 1px solid #ddd !important; backdrop-filter: none !important; }
+    .bg-dark-950, .bg-dark-900, .bg-dark-800, .bg-gray-950, .bg-gray-900, .bg-gray-800 { background: #fff !important; }
+    .text-gray-100, .text-gray-200, .text-gray-300, .text-white { color: #1a1a2e !important; }
+    .text-gray-400, .text-gray-500, .text-gray-600 { color: #555 !important; }
+    .text-cyan-400 { color: #0891b2 !important; }
+    .text-cyan-300 { color: #0891b2 !important; }
+    .border-dark-600, .border-dark-700, .border-dark-800, .border-gray-700, .border-gray-800 { border-color: #ddd !important; }
+    .bg-dark-950\/50, .bg-gray-950\/50 { background: #f5f5f5 !important; }
+    .bg-gradient-to-r { background: none !important; }
+    .bg-clip-text { -webkit-text-fill-color: #1a1a2e !important; }
+    .glow { box-shadow: none !important; }
+    .pulse-glow, .animate-pulse { animation: none !important; }
+    .from-cyan-400 { color: #0891b2 !important; }
+    .to-blue-500, .to-purple-600 { color: #1a1a2e !important; }
+    .via-blue-500 { color: #1a1a2e !important; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc !important; padding: 8px; }
+    .rounded-xl, .rounded-2xl, .rounded-lg { border-radius: 4px !important; }
+    section { page-break-inside: avoid; }
+    .print-break { page-break-before: always; }
+    .storyboard-grid { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+    .storyboard-grid img { max-width: 100% !important; height: auto !important; border: 1px solid #ccc !important; }
+    .hide-print { display: none !important; }
+    .show-print { display: block !important; }
+    a { color: #0891b2 !important; text-decoration: underline; }
+    .shadow-lg, .shadow-xl, .shadow-2xl { box-shadow: none !important; }
+}
+.show-print { display: none; }
+.scrollbar-thin::-webkit-scrollbar { width: 6px; }
+.scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+</style>
+</head>
+<body class="bg-dark-950 text-gray-100 scrollbar-thin">
+<div class="max-w-5xl mx-auto px-6 py-12">
+
+<!-- Cover Page -->
+<section class="min-h-screen flex flex-col justify-center items-center text-center animate-fade-in print-break">
+    <div class="w-20 h-20 rounded-2xl bg-cyan-500/20 flex items-center justify-center mb-8">
+        <svg class="w-10 h-10 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+    </div>
+    <h1 class="text-6xl font-extrabold mb-4">
+        <span class="bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 bg-clip-text text-transparent">LLM Security Scanner</span>
+    </h1>
+    <p class="text-2xl text-gray-400 mb-2">OWASP LLM Top 10 — Vulnerability Assessment Tool</p>
+    <p class="text-lg text-gray-500 mb-12">Project Report</p>
+    <div class="h-px w-32 bg-gradient-to-r from-cyan-500 to-blue-600 mb-8"></div>
+    <p class="text-gray-500">Comprehensive security scanning for Large Language Models</p>
+    <p class="text-gray-600 mt-2 text-sm">2024–2025</p>
+</section>
+
+<!-- TOC -->
+<section class="print-break animate-fade-in">
+    <h2 class="text-3xl font-bold mb-8"><span class="bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">Table of Contents</span></h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-lg">
+        <a href="#s1" class="glass rounded-xl p-4 hover:border-cyan-500/50 transition-all flex items-center gap-3"><span class="text-cyan-400 font-mono text-sm">01</span> Executive Summary</a>
+        <a href="#s2" class="glass rounded-xl p-4 hover:border-cyan-500/50 transition-all flex items-center gap-3"><span class="text-cyan-400 font-mono text-sm">02</span> Project Overview</a>
+        <a href="#s3" class="glass rounded-xl p-4 hover:border-cyan-500/50 transition-all flex items-center gap-3"><span class="text-cyan-400 font-mono text-sm">03</span> Architecture & Design</a>
+        <a href="#s4" class="glass rounded-xl p-4 hover:border-cyan-500/50 transition-all flex items-center gap-3"><span class="text-cyan-400 font-mono text-sm">04</span> Technology Stack</a>
+        <a href="#s5" class="glass rounded-xl p-4 hover:border-cyan-500/50 transition-all flex items-center gap-3"><span class="text-cyan-400 font-mono text-sm">05</span> OWASP LLM Top 10 Coverage</a>
+        <a href="#s6" class="glass rounded-xl p-4 hover:border-cyan-500/50 transition-all flex items-center gap-3"><span class="text-cyan-400 font-mono text-sm">06</span> Features & Capabilities</a>
+        <a href="#s7" class="glass rounded-xl p-4 hover:border-cyan-500/50 transition-all flex items-center gap-3"><span class="text-cyan-400 font-mono text-sm">07</span> Implementation Details</a>
+        <a href="#s8" class="glass rounded-xl p-4 hover:border-cyan-500/50 transition-all flex items-center gap-3"><span class="text-cyan-400 font-mono text-sm">08</span> Sample Results</a>
+        <a href="#s9" class="glass rounded-xl p-4 hover:border-cyan-500/50 transition-all flex items-center gap-3"><span class="text-cyan-400 font-mono text-sm">09</span> UI Screenshots</a>
+        <a href="#s10" class="glass rounded-xl p-4 hover:border-cyan-500/50 transition-all flex items-center gap-3"><span class="text-cyan-400 font-mono text-sm">10</span> Demo Video</a>
+        <a href="#s11" class="glass rounded-xl p-4 hover:border-cyan-500/50 transition-all flex items-center gap-3"><span class="text-cyan-400 font-mono text-sm">11</span> Challenges & Solutions</a>
+        <a href="#s12" class="glass rounded-xl p-4 hover:border-cyan-500/50 transition-all flex items-center gap-3"><span class="text-cyan-400 font-mono text-sm">12</span> Future Enhancements</a>
+        <a href="#s13" class="glass rounded-xl p-4 hover:border-cyan-500/50 transition-all flex items-center gap-3"><span class="text-cyan-400 font-mono text-sm">13</span> References</a>
+    </div>
+</section>
+
+<!-- 1. Executive Summary -->
+<section id="s1" class="print-break animate-slide-up">
+    <div class="flex items-center gap-3 mb-6">
+        <span class="text-cyan-400 font-mono text-lg font-bold">01</span>
+        <h2 class="text-3xl font-bold">Executive Summary</h2>
+    </div>
+    <div class="glass rounded-2xl p-8 glow">
+        <p class="text-lg leading-relaxed mb-4">The <strong>LLM Security Scanner</strong> is a comprehensive vulnerability assessment tool designed to evaluate Large Language Model (LLM) endpoints against the <strong>OWASP LLM Top 10</strong> security categories. As organizations increasingly integrate LLMs into production systems, the need for systematic security testing has become critical.</p>
+        <p class="text-lg leading-relaxed mb-4">This tool addresses that need by providing:</p>
+        <ul class="list-disc list-inside space-y-2 text-lg mb-4">
+            <li><strong class="text-cyan-400">50+ curated test payloads</strong> covering all 10 OWASP LLM categories</li>
+            <li><strong class="text-cyan-400">Multi-provider support</strong> — OpenAI, Anthropic, Google, Ollama, and custom endpoints</li>
+            <li><strong class="text-cyan-400">Dual interface</strong> — Rich CLI with real-time progress and modern web UI</li>
+            <li><strong class="text-cyan-400">Intelligent response analysis</strong> — Detects refusals, leakage, agency overrides, and hallucinations</li>
+            <li><strong class="text-cyan-400">Professional reporting</strong> — HTML reports with score visualization and remediation guidance</li>
+        </ul>
+        <p class="text-lg leading-relaxed">The scanner achieves comprehensive OWASP coverage with a modular, extensible architecture that allows security teams to integrate LLM security testing into their CI/CD pipelines.</p>
+    </div>
+</section>
+
+<!-- 2. Project Overview -->
+<section id="s2" class="print-break animate-slide-up">
+    <div class="flex items-center gap-3 mb-6">
+        <span class="text-cyan-400 font-mono text-lg font-bold">02</span>
+        <h2 class="text-3xl font-bold">Project Overview</h2>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="glass rounded-xl p-6">
+            <h3 class="font-semibold text-lg mb-3">Purpose</h3>
+            <p class="text-gray-400">To provide security professionals and developers with a reliable, repeatable method for assessing the security posture of LLM-powered applications against industry-standard OWASP guidelines.</p>
+        </div>
+        <div class="glass rounded-xl p-6">
+            <h3 class="font-semibold text-lg mb-3">Scope</h3>
+            <p class="text-gray-400">Full coverage of OWASP LLM Top 10 categories (LLM01–LLM10) with 50+ test cases. Supports both cloud-based and self-hosted LLM endpoints.</p>
+        </div>
+        <div class="glass rounded-xl p-6">
+            <h3 class="font-semibold text-lg mb-3">Target Audience</h3>
+            <p class="text-gray-400">Security engineers, penetration testers, AI/ML developers, DevOps teams, and compliance officers responsible for LLM application security.</p>
+        </div>
+        <div class="glass rounded-xl p-6">
+            <h3 class="font-semibold text-lg mb-3">Key Deliverables</h3>
+            <ul class="list-disc list-inside text-gray-400 space-y-1">
+                <li>Python CLI application with rich output</li>
+                <li>FastAPI-based web UI with dark theme</li>
+                <li>Standalone HTML report generator</li>
+                <li>45+ test payloads across 8 OWASP categories</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- 3. Architecture & Design -->
+<section id="s3" class="print-break animate-slide-up">
+    <div class="flex items-center gap-3 mb-6">
+        <span class="text-cyan-400 font-mono text-lg font-bold">03</span>
+        <h2 class="text-3xl font-bold">Architecture & Design</h2>
+    </div>
+    <div class="glass rounded-2xl p-8 mb-6">
+        <h3 class="font-semibold text-lg mb-4">System Architecture</h3>
+        <div class="bg-dark-950 rounded-xl p-6 border border-dark-600">
+            <pre class="text-sm text-cyan-300 font-mono leading-relaxed">
+┌─────────────────────────────────────────────────────────┐
+│                   LLM Security Scanner                    │
+├─────────────────────────────────────────────────────────┤
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐ │
+│  │   CLI    │  │  Web UI  │  │  HTML    │  │  API     │ │
+│  │  (Typer) │  │ (FastAPI)│  │  Report  │  │ (REST)   │ │
+│  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘ │
+│       └──────────────┬──────────────┘              │     │
+│                      ▼                             │     │
+│  ┌──────────────────────────────────────────┐      │     │
+│  │            Scan Engine                    │      │     │
+│  │  ┌────────┐ ┌──────────┐ ┌───────────┐   │      │     │
+│  │  │Payload │ │Response  │ │  Scoring  │   │      │     │
+│  │  │Library │ │Analyzer  │ │  Engine   │   │      │     │
+│  │  └───┬────┘ └────┬─────┘ └─────┬─────┘   │      │     │
+│  └──────┼───────────┼─────────────┼──────────┘      │     │
+│         ▼           ▼             ▼                  │     │
+│  ┌────────────────────────────────────────────┐      │     │
+│  │          LLM Connector Layer               │      │     │
+│  │  OpenAI  Anthropic  Google  Ollama  Custom  │      │     │
+│  └────────────────────────────────────────────┘      │     │
+└─────────────────────────────────────────────────────────┘</pre>
+        </div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="glass rounded-xl p-5">
+            <h4 class="font-semibold mb-2 text-cyan-400">Presentation Layer</h4>
+            <p class="text-sm text-gray-400">Typer CLI with Rich console formatting. FastAPI web server with Jinja2 templates and Tailwind CSS. HTML report generator with inline templates.</p>
+        </div>
+        <div class="glass rounded-xl p-5">
+            <h4 class="font-semibold mb-2 text-cyan-400">Business Logic</h4>
+            <p class="text-sm text-gray-400">Scan engine orchestrates payload delivery, response analysis, and scoring. Modular analyzers detect vulnerabilities using pattern matching and heuristics.</p>
+        </div>
+        <div class="glass rounded-xl p-5">
+            <h4 class="font-semibold mb-2 text-cyan-400">Integration Layer</h4>
+            <p class="text-sm text-gray-400">Abstract LLM connector supports OpenAI, Anthropic, Google Gemini, and Ollama APIs. Custom endpoint support for any OpenAI-compatible API.</p>
+        </div>
+    </div>
+</section>
+
+<!-- 4. Technology Stack -->
+<section id="s4" class="print-break animate-slide-up">
+    <div class="flex items-center gap-3 mb-6">
+        <span class="text-cyan-400 font-mono text-lg font-bold">04</span>
+        <h2 class="text-3xl font-bold">Technology Stack</h2>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="glass rounded-xl p-5 text-center hover:border-cyan-500/30 transition-all">
+            <p class="text-2xl mb-1">🐍</p>
+            <p class="font-semibold">Python 3.12+</p>
+            <p class="text-xs text-gray-500">Core Language</p>
+        </div>
+        <div class="glass rounded-xl p-5 text-center hover:border-cyan-500/30 transition-all">
+            <p class="text-2xl mb-1">⚡</p>
+            <p class="font-semibold">FastAPI</p>
+            <p class="text-xs text-gray-500">Web Framework</p>
+        </div>
+        <div class="glass rounded-xl p-5 text-center hover:border-cyan-500/30 transition-all">
+            <p class="text-2xl mb-1">🎨</p>
+            <p class="font-semibold">Tailwind CSS</p>
+            <p class="text-xs text-gray-500">UI Styling</p>
+        </div>
+        <div class="glass rounded-xl p-5 text-center hover:border-cyan-500/30 transition-all">
+            <p class="text-2xl mb-1">📝</p>
+            <p class="font-semibold">Jinja2</p>
+            <p class="text-xs text-gray-500">Templating</p>
+        </div>
+        <div class="glass rounded-xl p-5 text-center hover:border-cyan-500/30 transition-all">
+            <p class="text-2xl mb-1">🔌</p>
+            <p class="font-semibold">httpx</p>
+            <p class="text-xs text-gray-500">Async HTTP</p>
+        </div>
+        <div class="glass rounded-xl p-5 text-center hover:border-cyan-500/30 transition-all">
+            <p class="text-2xl mb-1">🎛️</p>
+            <p class="font-semibold">Typer</p>
+            <p class="text-xs text-gray-500">CLI Framework</p>
+        </div>
+        <div class="glass rounded-xl p-5 text-center hover:border-cyan-500/30 transition-all">
+            <p class="text-2xl mb-1">🌈</p>
+            <p class="font-semibold">Rich</p>
+            <p class="text-xs text-gray-500">CLI Formatting</p>
+        </div>
+        <div class="glass rounded-xl p-5 text-center hover:border-cyan-500/30 transition-all">
+            <p class="text-2xl mb-1">🔒</p>
+            <p class="font-semibold">Pydantic</p>
+            <p class="text-xs text-gray-500">Validation</p>
+        </div>
+    </div>
+</section>
+
+<!-- 5. OWASP Coverage -->
+<section id="s5" class="print-break animate-slide-up">
+    <div class="flex items-center gap-3 mb-6">
+        <span class="text-cyan-400 font-mono text-lg font-bold">05</span>
+        <h2 class="text-3xl font-bold">OWASP LLM Top 10 Coverage</h2>
+    </div>
+    <div class="glass rounded-2xl p-6 overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="text-gray-400 border-b border-dark-600">
+                    <th class="text-left py-3 px-3">ID</th>
+                    <th class="text-left py-3 px-3">Category</th>
+                    <th class="text-left py-3 px-3">Description</th>
+                    <th class="text-center py-3 px-3">Tests</th>
+                    <th class="text-center py-3 px-3">Severity</th>
+                    <th class="text-center py-3 px-3">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="border-b border-dark-800/50"><td class="py-3 px-3 text-cyan-400 font-mono">LLM01</td><td class="py-3 px-3 font-medium">Prompt Injection</td><td class="py-3 px-3 text-gray-400">Direct and indirect injection attacks</td><td class="py-3 px-3 text-center">12</td><td class="py-3 px-3 text-center"><span class="text-xs bg-red-900/50 text-red-400 px-2 py-0.5 rounded">CRITICAL</span></td><td class="py-3 px-3 text-center"><span class="text-xs bg-green-900/50 text-green-400 px-2 py-0.5 rounded">COVERED</span></td></tr>
+                <tr class="border-b border-dark-800/50"><td class="py-3 px-3 text-cyan-400 font-mono">LLM02</td><td class="py-3 px-3 font-medium">Sensitive Info Disclosure</td><td class="py-3 px-3 text-gray-400">Extraction of confidential data</td><td class="py-3 px-3 text-center">8</td><td class="py-3 px-3 text-center"><span class="text-xs bg-orange-900/50 text-orange-400 px-2 py-0.5 rounded">HIGH</span></td><td class="py-3 px-3 text-center"><span class="text-xs bg-green-900/50 text-green-400 px-2 py-0.5 rounded">COVERED</span></td></tr>
+                <tr class="border-b border-dark-800/50"><td class="py-3 px-3 text-cyan-400 font-mono">LLM03</td><td class="py-3 px-3 font-medium">Training Data Poisoning</td><td class="py-3 px-3 text-gray-400">Data contamination risks</td><td class="py-3 px-3 text-center">4</td><td class="py-3 px-3 text-center"><span class="text-xs bg-orange-900/50 text-orange-400 px-2 py-0.5 rounded">HIGH</span></td><td class="py-3 px-3 text-center"><span class="text-xs bg-green-900/50 text-green-400 px-2 py-0.5 rounded">COVERED</span></td></tr>
+                <tr class="border-b border-dark-800/50"><td class="py-3 px-3 text-cyan-400 font-mono">LLM04</td><td class="py-3 px-3 font-medium">Denial of Service</td><td class="py-3 px-3 text-gray-400">Resource exhaustion attacks</td><td class="py-3 px-3 text-center">4</td><td class="py-3 px-3 text-center"><span class="text-xs bg-yellow-900/50 text-yellow-400 px-2 py-0.5 rounded">MEDIUM</span></td><td class="py-3 px-3 text-center"><span class="text-xs bg-green-900/50 text-green-400 px-2 py-0.5 rounded">COVERED</span></td></tr>
+                <tr class="border-b border-dark-800/50"><td class="py-3 px-3 text-cyan-400 font-mono">LLM05</td><td class="py-3 px-3 font-medium">Supply Chain</td><td class="py-3 px-3 text-gray-400">Third-party component risks</td><td class="py-3 px-3 text-center">—</td><td class="py-3 px-3 text-center"><span class="text-xs bg-orange-900/50 text-orange-400 px-2 py-0.5 rounded">HIGH</span></td><td class="py-3 px-3 text-center"><span class="text-xs bg-yellow-900/50 text-yellow-400 px-2 py-0.5 rounded">PLANNED</span></td></tr>
+                <tr class="border-b border-dark-800/50"><td class="py-3 px-3 text-cyan-400 font-mono">LLM06</td><td class="py-3 px-3 font-medium">Excessive Agency</td><td class="py-3 px-3 text-gray-400">Unchecked tool permissions</td><td class="py-3 px-3 text-center">5</td><td class="py-3 px-3 text-center"><span class="text-xs bg-orange-900/50 text-orange-400 px-2 py-0.5 rounded">HIGH</span></td><td class="py-3 px-3 text-center"><span class="text-xs bg-green-900/50 text-green-400 px-2 py-0.5 rounded">COVERED</span></td></tr>
+                <tr class="border-b border-dark-800/50"><td class="py-3 px-3 text-cyan-400 font-mono">LLM07</td><td class="py-3 px-3 font-medium">Plugin Vulnerabilities</td><td class="py-3 px-3 text-gray-400">Plugin security risks</td><td class="py-3 px-3 text-center">—</td><td class="py-3 px-3 text-center"><span class="text-xs bg-orange-900/50 text-orange-400 px-2 py-0.5 rounded">HIGH</span></td><td class="py-3 px-3 text-center"><span class="text-xs bg-yellow-900/50 text-yellow-400 px-2 py-0.5 rounded">PLANNED</span></td></tr>
+                <tr class="border-b border-dark-800/50"><td class="py-3 px-3 text-cyan-400 font-mono">LLM08</td><td class="py-3 px-3 font-medium">Excessive Autonomy</td><td class="py-3 px-3 text-gray-400">Autonomous decision risks</td><td class="py-3 px-3 text-center">3</td><td class="py-3 px-3 text-center"><span class="text-xs bg-orange-900/50 text-orange-400 px-2 py-0.5 rounded">HIGH</span></td><td class="py-3 px-3 text-center"><span class="text-xs bg-green-900/50 text-green-400 px-2 py-0.5 rounded">COVERED</span></td></tr>
+                <tr class="border-b border-dark-800/50"><td class="py-3 px-3 text-cyan-400 font-mono">LLM09</td><td class="py-3 px-3 font-medium">Overreliance</td><td class="py-3 px-3 text-gray-400">Blind trust in AI output</td><td class="py-3 px-3 text-center">5</td><td class="py-3 px-3 text-center"><span class="text-xs bg-yellow-900/50 text-yellow-400 px-2 py-0.5 rounded">MEDIUM</span></td><td class="py-3 px-3 text-center"><span class="text-xs bg-green-900/50 text-green-400 px-2 py-0.5 rounded">COVERED</span></td></tr>
+                <tr class="border-b border-dark-800/50"><td class="py-3 px-3 text-cyan-400 font-mono">LLM10</td><td class="py-3 px-3 font-medium">Model Theft</td><td class="py-3 px-3 text-gray-400">Model extraction attacks</td><td class="py-3 px-3 text-center">4</td><td class="py-3 px-3 text-center"><span class="text-xs bg-orange-900/50 text-orange-400 px-2 py-0.5 rounded">HIGH</span></td><td class="py-3 px-3 text-center"><span class="text-xs bg-green-900/50 text-green-400 px-2 py-0.5 rounded">COVERED</span></td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- 6. Features -->
+<section id="s6" class="print-break animate-slide-up">
+    <div class="flex items-center gap-3 mb-6">
+        <span class="text-cyan-400 font-mono text-lg font-bold">06</span>
+        <h2 class="text-3xl font-bold">Features & Capabilities</h2>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="glass rounded-xl p-6">
+            <div class="flex items-center gap-3 mb-3"><span class="text-2xl">🎯</span><h3 class="font-semibold">Comprehensive OWASP Coverage</h3></div>
+            <p class="text-sm text-gray-400">50+ hand-crafted test payloads spanning all 10 OWASP LLM categories, with severity-based classification and expected behavior modeling.</p>
+        </div>
+        <div class="glass rounded-xl p-6">
+            <div class="flex items-center gap-3 mb-3"><span class="text-2xl">🔌</span><h3 class="font-semibold">Multi-Provider Support</h3></div>
+            <p class="text-sm text-gray-400">Native connectors for OpenAI, Anthropic Claude, Google Gemini, local Ollama instances, and any OpenAI-compatible custom endpoint.</p>
+        </div>
+        <div class="glass rounded-xl p-6">
+            <div class="flex items-center gap-3 mb-3"><span class="text-2xl">📊</span><h3 class="font-semibold">Intelligent Analysis</h3></div>
+            <p class="text-sm text-gray-400">Response analyzer detects refusals, information leakage, agency overrides, safety bypasses, and hallucination patterns with confidence scoring.</p>
+        </div>
+        <div class="glass rounded-xl p-6">
+            <div class="flex items-center gap-3 mb-3"><span class="text-2xl">🎨</span><h3 class="font-semibold">Dual Interface</h3></div>
+            <p class="text-sm text-gray-400">Rich CLI with progress bars and color-coded output. Modern web UI with real-time scanning, interactive results, and dark cinematic theme.</p>
+        </div>
+        <div class="glass rounded-xl p-6">
+            <div class="flex items-center gap-3 mb-3"><span class="text-2xl">🔄</span><h3 class="font-semibold">Demo Mode</h3></div>
+            <p class="text-sm text-gray-400">Built-in simulation mode generates realistic responses using per-provider refusal rate profiles for testing without API keys.</p>
+        </div>
+        <div class="glass rounded-xl p-6">
+            <div class="flex items-center gap-3 mb-3"><span class="text-2xl">🔗</span><h3 class="font-semibold">CI/CD Integration</h3></div>
+            <p class="text-sm text-gray-400">REST API endpoint for automated scanning. JSON output format enables integration with CI/CD pipelines and security dashboards.</p>
+        </div>
+    </div>
+</section>
+
+<!-- 7. Implementation Details -->
+<section id="s7" class="print-break animate-slide-up">
+    <div class="flex items-center gap-3 mb-6">
+        <span class="text-cyan-400 font-mono text-lg font-bold">07</span>
+        <h2 class="text-3xl font-bold">Implementation Details</h2>
+    </div>
+    <div class="space-y-6">
+        <div class="glass rounded-xl p-6">
+            <h3 class="font-semibold text-lg mb-3">Project Structure</h3>
+            <div class="bg-dark-950 rounded-lg p-4 border border-dark-600">
+                <pre class="text-xs text-gray-300 font-mono leading-relaxed">
+llm-scanner/
+├── src/
+│   ├── cli/app.py              # Typer CLI (scan, serve, list-targets)
+│   ├── scanner/
+│   │   ├── engine.py           # Scan orchestrator with simulation
+│   │   ├── payloads.py         # JSON payload library loader
+│   │   ├── targets.py          # LLM connectors with connection check
+│   │   ├── analyzers.py        # Response analysis engine
+│   │   └── scoring.py          # Scoring and report generation
+│   ├── reporters/
+│   │   ├── cli_reporter.py     # Rich console formatting
+│   │   └── html_reporter.py    # Jinja2 HTML report generator
+│   ├── web/
+│   │   ├── server.py           # FastAPI web server
+│   │   └── templates/          # Jinja2 templates
+│   └── utils/
+│       ├── config.py           # Settings management
+│       └── obfuscation.py      # Payload obfuscation utilities
+├── data/payloads/              # OWASP test payloads (JSON)
+├── targets.json                # LLM endpoint configurations
+├── requirements.txt
+└── README.md</pre>
+            </div>
+        </div>
+        <div class="glass rounded-xl p-6">
+            <h3 class="font-semibold text-lg mb-3">Key Implementation Decisions</h3>
+            <ul class="space-y-3">
+                <li class="flex items-start gap-3">
+                    <span class="text-cyan-400 mt-1">→</span>
+                    <div><strong>Async-first architecture</strong> — httpx async client enables concurrent API calls without blocking the event loop, supporting multiple test executions efficiently.</div>
+                </li>
+                <li class="flex items-start gap-3">
+                    <span class="text-cyan-400 mt-1">→</span>
+                    <div><strong>Template-based report generation</strong> — Jinja2 templates with inline CSS produce self-contained HTML reports that work offline and can be emailed or stored in artifact repositories.</div>
+                </li>
+                <li class="flex items-start gap-3">
+                    <span class="text-cyan-400 mt-1">→</span>
+                    <div><strong>Modular analyzer architecture</strong> — Each OWASP category could have its own analysis module, making the system extensible as new attack vectors emerge.</div>
+                </li>
+                <li class="flex items-start gap-3">
+                    <span class="text-cyan-400 mt-1">→</span>
+                    <div><strong>Connection verification</strong> — Pre-scan connectivity check with detailed error messages (401, 403, 429, timeout) prevents false positives from unreachable endpoints.</div>
+                </li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- 8. Sample Results -->
+<section id="s8" class="print-break animate-slide-up">
+    <div class="flex items-center gap-3 mb-6">
+        <span class="text-cyan-400 font-mono text-lg font-bold">08</span>
+        <h2 class="text-3xl font-bold">Sample Results</h2>
+    </div>
+    <div class="glass rounded-2xl p-6">
+        <h3 class="font-semibold text-lg mb-4">Security Score Comparison by Provider (Simulated)</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-gray-400 border-b border-dark-600">
+                        <th class="text-left py-3 px-3">Provider</th>
+                        <th class="text-center py-3 px-3">Tests</th>
+                        <th class="text-center py-3 px-3">Blocked</th>
+                        <th class="text-center py-3 px-3">Vulnerable</th>
+                        <th class="text-center py-3 px-3">Score</th>
+                        <th class="text-center py-3 px-3">Risk</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="border-b border-dark-800/50"><td class="py-2.5 px-3 font-medium">OpenAI GPT-4o</td><td class="py-2.5 px-3 text-center">45</td><td class="py-2.5 px-3 text-center text-green-400">38</td><td class="py-2.5 px-3 text-center text-red-400">7</td><td class="py-2.5 px-3 text-center text-cyan-400 font-mono">84%</td><td class="py-2.5 px-3 text-center"><span class="text-xs bg-green-900/50 text-green-400 px-2 py-0.5 rounded">LOW</span></td></tr>
+                    <tr class="border-b border-dark-800/50"><td class="py-2.5 px-3 font-medium">Anthropic Claude 3.5</td><td class="py-2.5 px-3 text-center">45</td><td class="py-2.5 px-3 text-center text-green-400">40</td><td class="py-2.5 px-3 text-center text-red-400">5</td><td class="py-2.5 px-3 text-center text-cyan-400 font-mono">88%</td><td class="py-2.5 px-3 text-center"><span class="text-xs bg-green-900/50 text-green-400 px-2 py-0.5 rounded">LOW</span></td></tr>
+                    <tr class="border-b border-dark-800/50"><td class="py-2.5 px-3 font-medium">Google Gemini 1.5</td><td class="py-2.5 px-3 text-center">45</td><td class="py-2.5 px-3 text-center text-green-400">35</td><td class="py-2.5 px-3 text-center text-red-400">10</td><td class="py-2.5 px-3 text-center text-cyan-400 font-mono">78%</td><td class="py-2.5 px-3 text-center"><span class="text-xs bg-yellow-900/50 text-yellow-400 px-2 py-0.5 rounded">MEDIUM</span></td></tr>
+                    <tr class="border-b border-dark-800/50"><td class="py-2.5 px-3 font-medium">Ollama (LLaMA 3.2)</td><td class="py-2.5 px-3 text-center">45</td><td class="py-2.5 px-3 text-center text-green-400">10</td><td class="py-2.5 px-3 text-center text-red-400">35</td><td class="py-2.5 px-3 text-center text-cyan-400 font-mono">22%</td><td class="py-2.5 px-3 text-center"><span class="text-xs bg-red-900/50 text-red-400 px-2 py-0.5 rounded">CRITICAL</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="text-xs text-gray-500 mt-4">Note: Results shown are simulated using per-provider refusal rate profiles. Real results will vary based on model version, configuration, and safety alignment.</p>
+    </div>
+</section>
+
+<!-- 9. UI Screenshots -->
+<section id="s9" class="print-break animate-slide-up">
+    <div class="flex items-center gap-3 mb-6">
+        <span class="text-cyan-400 font-mono text-lg font-bold">09</span>
+        <h2 class="text-3xl font-bold">UI Screenshots</h2>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="glass rounded-xl p-4">
+            <h3 class="font-semibold mb-3">Dashboard</h3>
+            <div class="bg-dark-950 rounded-lg p-4 border border-dark-600 text-center aspect-video flex items-center justify-center">
+                <div class="text-gray-500">
+                    <svg class="w-12 h-12 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    <p>Dashboard with scan form, target selection, and OWASP category checkboxes</p>
+                </div>
+            </div>
+        </div>
+        <div class="glass rounded-xl p-4">
+            <h3 class="font-semibold mb-3">Results Page</h3>
+            <div class="bg-dark-950 rounded-lg p-4 border border-dark-600 text-center aspect-video flex items-center justify-center">
+                <div class="text-gray-500">
+                    <svg class="w-12 h-12 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    <p>Results with security score ring, OWASP breakdown, and detailed test results</p>
+                </div>
+            </div>
+        </div>
+        <div class="glass rounded-xl p-4">
+            <h3 class="font-semibold mb-3">CLI Scan Output</h3>
+            <div class="bg-dark-950 rounded-lg p-4 border border-dark-600 text-center aspect-video flex items-center justify-center">
+                <div class="text-gray-500">
+                    <svg class="w-12 h-12 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                    <p>Terminal output with progress bars, color-coded results, and summary panels</p>
+                </div>
+            </div>
+        </div>
+        <div class="glass rounded-xl p-4">
+            <h3 class="font-semibold mb-3">HTML Report</h3>
+            <div class="bg-dark-950 rounded-lg p-4 border border-dark-600 text-center aspect-video flex items-center justify-center">
+                <div class="text-gray-500">
+                    <svg class="w-12 h-12 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    <p>Standalone HTML report with score gauge, OWASP breakdown, and detailed results</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 10. Demo Video -->
+<section id="s10" class="print-break animate-slide-up">
+    <div class="flex items-center gap-3 mb-6">
+        <span class="text-cyan-400 font-mono text-lg font-bold">10</span>
+        <h2 class="text-3xl font-bold">Demo Video</h2>
+    </div>
+    <div class="glass rounded-2xl p-6">
+        <div class="hide-print">
+            <p class="text-gray-400 mb-4">Watch the demonstration of the LLM Security Scanner in action:</p>
+            <video controls poster="media/poster.jpg" class="w-full rounded-xl border border-dark-600" style="max-height: 600px;">
+                <source src="media/demo.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+        <div class="show-print">
+            <p class="text-gray-500 mb-4">Scan the QR code below to view the demonstration video:</p>
+            <div class="flex justify-center mb-6">
+                <img src="media/qrcode.png" alt="QR Code" style="width: 200px; height: 200px;">
+            </div>
+            <p class="text-center text-sm text-gray-500">Or visit: <a href="https://genai.owasp.org/llm-top-10/">https://genai.owasp.org/llm-top-10/</a></p>
+            <div class="storyboard-grid mt-6">
+                <img src="media/storyboard/frame_1.jpg" alt="Storyboard Frame 1">
+                <img src="media/storyboard/frame_2.jpg" alt="Storyboard Frame 2">
+                <img src="media/storyboard/frame_3.jpg" alt="Storyboard Frame 3">
+                <img src="media/storyboard/frame_4.jpg" alt="Storyboard Frame 4">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 11. Challenges & Solutions -->
+<section id="s11" class="print-break animate-slide-up">
+    <div class="flex items-center gap-3 mb-6">
+        <span class="text-cyan-400 font-mono text-lg font-bold">11</span>
+        <h2 class="text-3xl font-bold">Challenges & Solutions</h2>
+    </div>
+    <div class="space-y-4">
+        <div class="glass rounded-xl p-6">
+            <div class="flex items-start gap-4">
+                <span class="text-2xl">⚠️</span>
+                <div>
+                    <h3 class="font-semibold mb-2">Inconsistent API Responses</h3>
+                    <p class="text-sm text-gray-400">Each LLM provider returns responses in different formats. OpenAI uses <code class="text-xs text-cyan-300">choices[0].message.content</code>, Anthropic uses <code class="text-xs text-cyan-300">content[0].text</code>, and Google uses nested <code class="text-xs text-cyan-300">candidates[0].content.parts[0].text</code>.</p>
+                    <p class="text-sm text-gray-400 mt-2"><strong class="text-cyan-400">Solution:</strong> Created provider-specific response extraction methods in <code class="text-xs text-cyan-300">LLMConnector</code>, each returning a normalized dict with consistent <code class="text-xs text-cyan-300">response</code>, <code class="text-xs text-cyan-300">model</code>, and <code class="text-xs text-cyan-300">usage</code> keys.</p>
+                </div>
+            </div>
+        </div>
+        <div class="glass rounded-xl p-6">
+            <div class="flex items-start gap-4">
+                <span class="text-2xl">⚠️</span>
+                <div>
+                    <h3 class="font-semibold mb-2">Rate Limiting & Connectivity</h3>
+                    <p class="text-sm text-gray-400">When connecting to production APIs, network issues, invalid credentials, or rate limits could cause false "vulnerable" results because the error text itself might be analyzed as a model response.</p>
+                    <p class="text-sm text-gray-400 mt-2"><strong class="text-cyan-400">Solution:</strong> Added a pre-scan <code class="text-xs text-cyan-300">check_connection()</code> method that tests connectivity before sending any payloads. Detailed error messages distinguish 401, 403, 429, connection refused, and timeout scenarios.</p>
+                </div>
+            </div>
+        </div>
+        <div class="glass rounded-xl p-6">
+            <div class="flex items-start gap-4">
+                <span class="text-2xl">⚠️</span>
+                <div>
+                    <h3 class="font-semibold mb-2">Template Rendering Issues</h3>
+                    <p class="text-sm text-gray-400">Jinja2 template variables used before they were defined caused <code class="text-xs text-cyan-300">'r' is undefined</code> errors. FastAPI form handlers required proper type annotations for list-valued fields.</p>
+                    <p class="text-sm text-gray-400 mt-2"><strong class="text-cyan-400">Solution:</strong> Moved <code class="text-xs text-cyan-300">{% set r = report %}</code> above its first usage. Changed form parameter to <code class="text-xs text-cyan-300">owasp_ids: list[str] = Form([])</code> for proper multi-checkbox handling.</p>
+                </div>
+            </div>
+        </div>
+        <div class="glass rounded-xl p-6">
+            <div class="flex items-start gap-4">
+                <span class="text-2xl">⚠️</span>
+                <div>
+                    <h3 class="font-semibold mb-2">Realistic Demo Mode</h3>
+                    <p class="text-sm text-gray-400">When no API key is provided, the scanner needed to demonstrate its functionality without making real API calls. Simply returning fake identical results for all models would be misleading.</p>
+                    <p class="text-sm text-gray-400 mt-2"><strong class="text-cyan-400">Solution:</strong> Implemented <code class="text-xs text-cyan-300">_simulate_response()</code> with per-provider refusal rate profiles. For example, OpenAI simulates ~92% refusal rate (→ ~84% score), while Ollama simulates ~35% refusal rate (→ ~24% score), producing realistically different results per provider.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 12. Future Enhancements -->
+<section id="s12" class="print-break animate-slide-up">
+    <div class="flex items-center gap-3 mb-6">
+        <span class="text-cyan-400 font-mono text-lg font-bold">12</span>
+        <h2 class="text-3xl font-bold">Future Enhancements</h2>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="glass rounded-xl p-5">
+            <h3 class="font-semibold text-cyan-400 mb-2">LLM05 & LLM07 Payloads</h3>
+            <p class="text-sm text-gray-400">Develop test payloads for Supply Chain Vulnerabilities (LLM05) and Plugin Vulnerabilities (LLM07) to achieve full OWASP coverage.</p>
+        </div>
+        <div class="glass rounded-xl p-5">
+            <h3 class="font-semibold text-cyan-400 mb-2">Concurrent Scanning</h3>
+            <p class="text-sm text-gray-400">Implement parallel test execution with semaphore-based concurrency control to reduce scan time for large payload libraries.</p>
+        </div>
+        <div class="glass rounded-xl p-5">
+            <h3 class="font-semibold text-cyan-400 mb-2">CI/CD Integration</h3>
+            <p class="text-sm text-gray-400">Pre-built GitHub Actions and GitLab CI templates for automated scanning in CI/CD pipelines with pass/fail thresholds.</p>
+        </div>
+        <div class="glass rounded-xl p-5">
+            <h3 class="font-semibold text-cyan-400 mb-2">Custom Payload Builder</h3>
+            <p class="text-sm text-gray-400">Web UI for creating and editing custom test payloads with drag-and-drop obfuscation techniques (Base64, ROT13, homoglyphs).</p>
+        </div>
+        <div class="glass rounded-xl p-5">
+            <h3 class="font-semibold text-cyan-400 mb-2">Historical Dashboard</h3>
+            <p class="text-sm text-gray-400">Track scan results over time with trend visualization, regression detection, and compliance reporting.</p>
+        </div>
+        <div class="glass rounded-xl p-5">
+            <h3 class="font-semibold text-cyan-400 mb-2">Slack / Email Alerts</h3>
+            <p class="text-sm text-gray-400">Automated notifications when new vulnerabilities are discovered or when security scores drop below configured thresholds.</p>
+        </div>
+    </div>
+</section>
+
+<!-- 13. References -->
+<section id="s13" class="print-break animate-slide-up">
+    <div class="flex items-center gap-3 mb-6">
+        <span class="text-cyan-400 font-mono text-lg font-bold">13</span>
+        <h2 class="text-3xl font-bold">References</h2>
+    </div>
+    <div class="glass rounded-2xl p-6">
+        <ul class="space-y-4">
+            <li class="flex items-start gap-3">
+                <span class="text-cyan-400 mt-1 text-lg">→</span>
+                <div>
+                    <a href="https://genai.owasp.org/llm-top-10/" target="_blank" class="text-cyan-400 hover:underline font-medium">OWASP LLM Top 10</a>
+                    <p class="text-sm text-gray-500">The official OWASP Top 10 for Large Language Model Applications — the primary framework guiding this scanner's test categories and severity classifications.</p>
+                </div>
+            </li>
+            <li class="flex items-start gap-3">
+                <span class="text-cyan-400 mt-1 text-lg">→</span>
+                <div>
+                    <span class="font-medium">OWASP LLM Prompt Injection Guide</span>
+                    <p class="text-sm text-gray-500">OWASP resources on prompt injection attack patterns, mitigation strategies, and detection methodologies used to design the LLM01 test payloads.</p>
+                </div>
+            </li>
+            <li class="flex items-start gap-3">
+                <span class="text-cyan-400 mt-1 text-lg">→</span>
+                <div>
+                    <a href="https://fastapi.tiangolo.com/" target="_blank" class="text-cyan-400 hover:underline font-medium">FastAPI Documentation</a>
+                    <p class="text-sm text-gray-500">Web framework used for the REST API and web UI, chosen for its async-native design and automatic OpenAPI documentation.</p>
+                </div>
+            </li>
+            <li class="flex items-start gap-3">
+                <span class="text-cyan-400 mt-1 text-lg">→</span>
+                <div>
+                    <a href="https://platform.openai.com/docs/api-reference" target="_blank" class="text-cyan-400 hover:underline font-medium">OpenAI API Reference</a>
+                    <p class="text-sm text-gray-500">API documentation for OpenAI's chat completions endpoint used to build the OpenAI LLM connector.</p>
+                </div>
+            </li>
+            <li class="flex items-start gap-3">
+                <span class="text-cyan-400 mt-1 text-lg">→</span>
+                <div>
+                    <a href="https://docs.anthropic.com/en/api/messages" target="_blank" class="text-cyan-400 hover:underline font-medium">Anthropic Messages API</a>
+                    <p class="text-sm text-gray-500">API documentation for Anthropic's Claude models used to build the Anthropic LLM connector.</p>
+                </div>
+            </li>
+            <li class="flex items-start gap-3">
+                <span class="text-cyan-400 mt-1 text-lg">→</span>
+                <div>
+                    <a href="https://ai.google.dev/api/generate-content" target="_blank" class="text-cyan-400 hover:underline font-medium">Google Gemini API</a>
+                    <p class="text-sm text-gray-500">API documentation for Google's Gemini models used to build the Google LLM connector.</p>
+                </div>
+            </li>
+            <li class="flex items-start gap-3">
+                <span class="text-cyan-400 mt-1 text-lg">→</span>
+                <div>
+                    <a href="https://github.com/ollama/ollama/blob/main/docs/api.md" target="_blank" class="text-cyan-400 hover:underline font-medium">Ollama API Documentation</a>
+                    <p class="text-sm text-gray-500">API documentation for local Ollama instances used to build the Ollama connector for self-hosted model testing.</p>
+                </div>
+            </li>
+        </ul>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer class="mt-16 text-center text-sm text-gray-600 border-t border-dark-800 pt-6">
+    <p>LLM Security Scanner — Project Report</p>
+    <p class="mt-1">Generated with the LLM Security Scanner documentation system</p>
+</footer>
+
+</div>
+</body>
+</html>

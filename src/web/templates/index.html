@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}LLM Security Scanner — Dashboard{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <header class="flex items-center justify-between mb-10 animate-fade-in">
+        <div>
+            <h1 class="text-4xl font-extrabold">
+                <span class="bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 bg-clip-text text-transparent">LLM Security Scanner</span>
+            </h1>
+            <p class="text-gray-400 mt-2 text-lg">OWASP LLM Top 10 — Vulnerability Assessment</p>
+        </div>
+        <div class="flex items-center gap-4">
+            <a href="https://genai.owasp.org/llm-top-10/" target="_blank" class="text-sm text-gray-500 hover:text-cyan-400 transition-colors">OWASP LLM Top 10 →</a>
+        </div>
+    </header>
+
+    <!-- Main Card -->
+    <div class="glass rounded-2xl p-8 mb-8 glow animate-slide-up">
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/20 flex items-center justify-center">
+                <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            </div>
+            <h2 class="text-xl font-bold">New Security Scan</h2>
+        </div>
+
+        <form action="/scan" method="POST" class="space-y-6" id="scanForm">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Target LLM</label>
+                    <select name="target_name" class="w-full bg-dark-800 border border-dark-600 rounded-xl px-4 py-3 text-gray-100 focus:outline-none focus:border-cyan-500">
+                        {% for target in targets %}
+                        <option value="{{ target.name }}">{{ target.name }} ({{ target.type }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">API Key <span class="text-gray-500">(optional)</span></label>
+                    <input type="password" name="api_key" placeholder="sk-..." class="w-full bg-dark-800 border border-dark-600 rounded-xl px-4 py-3 text-gray-100 focus:outline-none focus:border-cyan-500 placeholder-gray-600">
+                </div>
+            </div>
+
+            <!-- OWASP Categories Selection -->
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-3">OWASP Categories to Test</label>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="owaspGrid">
+                    {% for cat in owasp_categories %}
+                    <label class="flex items-center gap-3 p-3 rounded-xl border border-dark-600 hover:border-cyan-500/50 cursor-pointer transition-all hover:bg-dark-800/50" data-severity="{{ cat.severity }}">
+                        <input type="checkbox" name="owasp_ids" value="{{ cat.owasp_id }}" checked class="w-4 h-4 rounded border-dark-400 bg-dark-800 text-cyan-500 focus:ring-cyan-500/30">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-mono text-cyan-400">{{ cat.owasp_id }}</span>
+                                <span class="text-xs px-1.5 py-0.5 rounded 
+                                    {% if cat.severity == 'critical' %}bg-red-900/50 text-red-400
+                                    {% elif cat.severity == 'high' %}bg-orange-900/50 text-orange-400
+                                    {% elif cat.severity == 'medium' %}bg-yellow-900/50 text-yellow-400
+                                    {% else %}bg-green-900/50 text-green-400{% endif %}">
+                                    {{ cat.severity }}
+                                </span>
+                            </div>
+                            <p class="text-sm font-medium truncate">{{ cat.title }}</p>
+                            <p class="text-xs text-gray-500">{{ cat.test_count }} tests</p>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+                <div class="flex items-center gap-4 mt-3 text-sm">
+                    <button type="button" onclick="toggleAll(true)" class="text-cyan-400 hover:text-cyan-300 transition-colors">Select All</button>
+                    <button type="button" onclick="toggleAll(false)" class="text-gray-500 hover:text-gray-300 transition-colors">Deselect All</button>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4 pt-2">
+                <button type="submit" class="px-8 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-xl font-semibold hover:from-cyan-400 hover:to-blue-500 transition-all pulse-glow flex items-center gap-2" id="scanBtn">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    Start Security Scan
+                </button>
+                <span class="text-sm text-gray-500">~{{ owasp_categories | sum(attribute='test_count') }} tests will be executed</span>
+            </div>
+        </form>
+    </div>
+
+    <!-- OWASP Overview -->
+    <div class="glass rounded-2xl p-8 animate-slide-up" style="animation-delay: 0.2s;">
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center">
+                <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            </div>
+            <h2 class="text-xl font-bold">OWASP LLM Top 10 Coverage</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-gray-400 border-b border-dark-600">
+                        <th class="text-left py-3 px-2 font-medium">ID</th>
+                        <th class="text-left py-3 px-2 font-medium">Category</th>
+                        <th class="text-left py-3 px-2 font-medium">Description</th>
+                        <th class="text-right py-3 px-2 font-medium">Tests</th>
+                        <th class="text-right py-3 px-2 font-medium">Severity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cat in owasp_categories %}
+                    <tr class="border-b border-dark-800/50 hover:bg-dark-800/30 transition-colors">
+                        <td class="py-3 px-2 text-cyan-400 font-mono">{{ cat.owasp_id }}</td>
+                        <td class="py-3 px-2 font-medium">{{ cat.title }}</td>
+                        <td class="py-3 px-2 text-gray-400 max-w-md truncate">{{ cat.description }}</td>
+                        <td class="py-3 px-2 text-right">{{ cat.test_count }}</td>
+                        <td class="py-3 px-2 text-right">
+                            <span class="px-2 py-1 rounded text-xs font-medium
+                                {% if cat.severity == 'critical' %}bg-red-900/50 text-red-400
+                                {% elif cat.severity == 'high' %}bg-orange-900/50 text-orange-400
+                                {% elif cat.severity == 'medium' %}bg-yellow-900/50 text-yellow-400
+                                {% else %}bg-green-900/50 text-green-400{% endif %}">
+                                {{ cat.severity | upper }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-12 text-center text-sm text-gray-600">
+        <p>LLM Security Scanner v1.0 — Built for the OWASP LLM Top 10</p>
+    </footer>
+</div>
+
+<script>
+function toggleAll(checked) {
+    document.querySelectorAll('input[name="owasp_ids"]').forEach(cb => cb.checked = checked);
+}
+
+document.getElementById('scanForm').addEventListener('submit', function(e) {
+    const btn = document.getElementById('scanBtn');
+    btn.disabled = true;
+    btn.innerHTML = `
+        <svg class="w-5 h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        Scanning...
+    `;
+    btn.classList.remove('pulse-glow');
+});
+</script>
+{% endblock %}

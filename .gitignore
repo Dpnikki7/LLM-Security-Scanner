@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+reports/*.html
+media/concat_list.txt
+media/generate_*.py
+generate_pptx.py
+generate_pptx_cinematic.py
+generate_video.py
+LLM_Security_Scanner_v2.pptx

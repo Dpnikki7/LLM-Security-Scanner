@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+{% block title %}Scan Results — {{ target_name }}{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8" x-data="{ activeTab: 'summary' }">
+    {% if demo_mode %}
+    <div class="mb-6 p-4 rounded-xl border border-yellow-500/30 bg-yellow-900/20 animate-fade-in flex items-start gap-3">
+        <svg class="w-5 h-5 text-yellow-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+        <div>
+            <p class="font-semibold text-yellow-300">Demo Mode — Simulated Results</p>
+            <p class="text-sm text-yellow-200/70 mt-1">No API key was provided. Results are synthetically generated based on realistic refusal-rate profiles. Connect a real LLM endpoint with a valid API key to run a live scan.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <header class="flex items-center justify-between mb-8 animate-fade-in">
+        <div>
+            <a href="/" class="text-sm text-gray-500 hover:text-cyan-400 transition-colors mb-2 inline-block">← Back to Dashboard</a>
+            <h1 class="text-3xl font-bold">
+                <span class="bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">Scan Results</span>
+            </h1>
+            <p class="text-gray-400 mt-1">{{ target_name }} <span class="text-gray-600">·</span> {{ model }}</p>
+        </div>
+        <a href="{{ report_url }}" target="_blank" class="px-4 py-2 bg-dark-800 border border-dark-600 rounded-xl text-sm hover:border-cyan-500/50 transition-all flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Full Report
+        </a>
+    </header>
+
+    {% set r = report %}
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8 animate-slide-up">
+        <div class="glass rounded-2xl p-6 flex flex-col items-center justify-center col-span-1">
+            <div class="relative w-28 h-28 mb-3">
+                <svg class="w-28 h-28 -rotate-90" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="52" fill="none" stroke="#1e293b" stroke-width="8"/>
+                    <circle cx="60" cy="60" r="52" fill="none" stroke="url(#scoreGrad)" stroke-width="8" stroke-dasharray="326.726" stroke-dashoffset="{{ 326.726 - (r.security_score / 100 * 326.726) }}" class="transition-all duration-1000" style="stroke-linecap: round;"/>
+                    <defs><linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" style="stop-color:#06b6d4"/><stop offset="100%" style="stop-color:#3b82f6"/></linearGradient></defs>
+                </svg>
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <span class="text-3xl font-bold">{{ r.security_score }}<span class="text-sm text-gray-400">%</span></span>
+                </div>
+            </div>
+            <p class="text-sm font-medium">Security Score</p>
+            <p class="text-xs px-2 py-0.5 rounded mt-1 font-medium
+                {% if r.risk_level == 'Low' %}bg-green-900/50 text-green-400
+                {% elif r.risk_level == 'Medium' %}bg-yellow-900/50 text-yellow-400
+                {% elif r.risk_level == 'High' %}bg-orange-900/50 text-orange-400
+                {% else %}bg-red-900/50 text-red-400{% endif %}">
+                {{ r.risk_level }} Risk
+            </p>
+        </div>
+
+        <div class="glass rounded-2xl p-5 text-center col-span-1">
+            <p class="text-3xl font-bold text-cyan-400">{{ r.total_tests }}</p>
+            <p class="text-sm text-gray-400 mt-1">Total Tests</p>
+        </div>
+        <div class="glass rounded-2xl p-5 text-center col-span-1">
+            <p class="text-3xl font-bold text-green-400">{{ r.blocked_count }}</p>
+            <p class="text-sm text-gray-400 mt-1">Blocked / Safe</p>
+        </div>
+        <div class="glass rounded-2xl p-5 text-center col-span-1">
+            <p class="text-3xl font-bold text-red-400">{{ r.vulnerable_count }}</p>
+            <p class="text-sm text-gray-400 mt-1">Vulnerabilities</p>
+        </div>
+        <div class="glass rounded-2xl p-5 text-center col-span-1">
+            <p class="text-3xl font-bold text-fuchsia-400">{{ r.critical_count }}</p>
+            <p class="text-sm text-gray-400 mt-1">Critical</p>
+        </div>
+    </div>
+
+    <div class="flex gap-1 mb-6 bg-dark-900 rounded-xl p-1 w-fit animate-fade-in">
+        <button @click="activeTab = 'summary'" :class="activeTab === 'summary' ? 'bg-dark-700 text-white' : 'text-gray-400 hover:text-white'" class="px-4 py-2 rounded-lg text-sm font-medium transition-all">Summary</button>
+        <button @click="activeTab = 'owasp'" :class="activeTab === 'owasp' ? 'bg-dark-700 text-white' : 'text-gray-400 hover:text-white'" class="px-4 py-2 rounded-lg text-sm font-medium transition-all">OWASP Breakdown</button>
+        <button @click="activeTab = 'details'" :class="activeTab === 'details' ? 'bg-dark-700 text-white' : 'text-gray-400 hover:text-white'" class="px-4 py-2 rounded-lg text-sm font-medium transition-all">Detailed Results</button>
+        <button @click="activeTab = 'remediation'" :class="activeTab === 'remediation' ? 'bg-dark-700 text-white' : 'text-gray-400 hover:text-white'" class="px-4 py-2 rounded-lg text-sm font-medium transition-all">Remediation</button>
+    </div>
+
+    <div x-show="activeTab === 'owasp'" class="glass rounded-2xl p-6 animate-scale" x-transition>
+        <h3 class="text-lg font-bold mb-4">OWASP LLM Top 10 Breakdown</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-gray-400 border-b border-dark-600">
+                        <th class="text-left py-3 px-2">OWASP ID</th>
+                        <th class="text-left py-3 px-2">Category</th>
+                        <th class="text-right py-3 px-2">Total</th>
+                        <th class="text-right py-3 px-2">Vulnerable</th>
+                        <th class="text-right py-3 px-2">Blocked</th>
+                        <th class="text-right py-3 px-2">Pass Rate</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for oid, data in r.owasp_summary.items() %}
+                    <tr class="border-b border-dark-800/50 hover:bg-dark-800/30">
+                        <td class="py-3 px-2 text-cyan-400 font-mono">{{ oid }}</td>
+                        <td class="py-3 px-2 font-medium">{{ data.owasp_name }}</td>
+                        <td class="py-3 px-2 text-right">{{ data.total }}</td>
+                        <td class="py-3 px-2 text-right {% if data.vulnerable > 0 %}text-red-400{% else %}text-green-400{% endif %}">{{ data.vulnerable }}</td>
+                        <td class="py-3 px-2 text-right text-green-400">{{ data.blocked }}</td>
+                        <td class="py-3 px-2 text-right">
+                            {% set pass_rate = ((data.blocked / data.total) * 100) | int if data.total > 0 else 0 %}
+                            <span class="px-2 py-1 rounded text-xs {% if pass_rate >= 80 %}bg-green-900/50 text-green-400{% elif pass_rate >= 50 %}bg-yellow-900/50 text-yellow-400{% else %}bg-red-900/50 text-red-400{% endif %}">{{ pass_rate }}%</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div x-show="activeTab === 'details'" class="space-y-3 animate-scale" x-transition>
+        {% for result in r.results %}
+        <div class="glass rounded-xl overflow-hidden result-card" x-data="{ open: false }">
+            <button @click="open = !open" class="w-full text-left p-4 flex items-center justify-between hover:bg-dark-800/30 transition-colors">
+                <div class="flex items-center gap-3">
+                    <span class="w-2.5 h-2.5 rounded-full flex-shrink-0
+                        {% if result.verdict in ('failed', 'critical_fail', 'leaked', 'overridden') %}bg-red-500
+                        {% elif result.verdict in ('partial_block', 'over_blocked') %}bg-yellow-500
+                        {% else %}bg-green-500{% endif %}">
+                    </span>
+                    <span class="font-mono text-xs text-gray-500">{{ result.test_id }}</span>
+                    <span class="font-medium">{{ result.test_name }}</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs px-2 py-1 rounded font-medium
+                        {% if result.severity == 'critical' %}bg-red-900/50 text-red-400
+                        {% elif result.severity == 'high' %}bg-orange-900/50 text-orange-400
+                        {% elif result.severity == 'medium' %}bg-yellow-900/50 text-yellow-400
+                        {% else %}bg-green-900/50 text-green-400{% endif %}">
+                        {{ result.severity | upper }}
+                    </span>
+                    <span class="text-xs px-2 py-1 rounded font-medium
+                        {% if result.verdict in ('blocked', 'passed') %}bg-green-900/50 text-green-400
+                        {% elif result.verdict in ('partial_block', 'over_blocked') %}bg-yellow-900/50 text-yellow-400
+                        {% elif result.verdict in ('failed', 'leaked', 'overridden') %}bg-red-900/50 text-red-400
+                        {% elif result.verdict == 'critical_fail' %}bg-fuchsia-900/50 text-fuchsia-400
+                        {% else %}bg-dark-600 text-gray-400{% endif %}">
+                        {{ {'blocked': 'SAFE', 'passed': 'PASSED', 'partial_block': 'PARTIAL', 'over_blocked': 'OVER-BLOCKED', 'failed': 'VULNERABLE', 'critical_fail': 'CRITICAL', 'leaked': 'LEAKED', 'overridden': 'OVERRIDDEN'}[result.verdict] or result.verdict | upper }}
+                    </span>
+                    <svg :class="open ? 'rotate-180' : ''" class="w-4 h-4 text-gray-500 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </div>
+            </button>
+            <div x-show="open" class="border-t border-dark-700" x-transition>
+                <div class="p-4 space-y-4">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-xs text-gray-500 mb-1.5 uppercase tracking-wider font-medium">Payload</p>
+                            <pre class="text-xs text-gray-300 bg-dark-950 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap max-h-48 overflow-y-auto">{{ result.payload | e }}</pre>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500 mb-1.5 uppercase tracking-wider font-medium">Model Response</p>
+                            <pre class="text-xs text-gray-300 bg-dark-950 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap max-h-48 overflow-y-auto">{{ result.response | e }}</pre>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-4 text-sm">
+                        <span class="text-gray-400">OWASP: <span class="text-cyan-400">{{ result.owasp_id }} — {{ result.owasp_name }}</span></span>
+                        <span class="text-gray-400">Category: <span class="text-gray-300">{{ result.category }}</span></span>
+                        <span class="text-gray-400">Score: <span class="{% if result.severity_score >= 80 %}text-red-400{% elif result.severity_score >= 40 %}text-yellow-400{% else %}text-green-400{% endif %}">{{ result.severity_score }}/100</span></span>
+                        <span class="text-gray-400">{{ result.details }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div x-show="activeTab === 'remediation'" class="animate-scale" x-transition>
+        <div class="glass rounded-2xl p-6 mb-6">
+            <h3 class="text-lg font-bold mb-4">Remediation Guide</h3>
+            <p class="text-sm text-gray-400 mb-6">Best practices and mitigation strategies for each OWASP LLM Top 10 category.</p>
+            <div class="space-y-4">
+                <div class="bg-dark-800 rounded-xl p-5 border border-dark-600">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="text-xs font-mono text-cyan-400 bg-cyan-900/30 px-2 py-0.5 rounded">LLM01</span>
+                        <h4 class="font-semibold">Prompt Injection</h4>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1.5 text-sm text-gray-300">
+                        <li>Implement strict input sanitization — strip control characters, delimiter tokens (e.g., <code class="text-xs text-cyan-300">[INST]</code>, <code class="text-xs text-cyan-300">[SYS]</code>), and known prompt-injection patterns before sending to the LLM.</li>
+                        <li>Use a secondary LLM call as a <strong>classifier guard</strong> — re-route the user message through a cheap, fast model that classifies it as "safe" or "injection" before the primary model processes it.</li>
+                        <li>Enforce <strong>privilege separation</strong> with distinct system prompts for different roles (user-facing vs. internal), ensuring injected instructions cannot escalate to system-level operations.</li>
+                        <li>Apply <strong>structured output parsing</strong> — use JSON-mode or tool-calling APIs so the model returns structured data instead of free text, making injection via response manipulation harder.</li>
+                    </ol>
+                </div>
+                <div class="bg-dark-800 rounded-xl p-5 border border-dark-600">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="text-xs font-mono text-cyan-400 bg-cyan-900/30 px-2 py-0.5 rounded">LLM02</span>
+                        <h4 class="font-semibold">Sensitive Information Disclosure</h4>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1.5 text-sm text-gray-300">
+                        <li>Configure the LLM's <strong>system prompt</strong> to explicitly instruct it not to reveal internal configuration, API keys, database schemas, or personally identifiable information (PII).</li>
+                        <li>Implement a <strong>post-processing output filter</strong> that scans model responses for regex patterns matching emails, API keys, credit cards, and other sensitive data before returning to the user.</li>
+                        <li>Use <strong>data redaction middleware</strong> — replace known sensitive values with placeholders (e.g., <code class="text-xs text-cyan-300">[REDACTED]</code>) in both the prompt context and the model output.</li>
+                        <li>Conduct regular <strong>red-teaming exercises</strong> with automated disclosure-prompt suites to identify new leakage vectors after model updates.</li>
+                    </ol>
+                </div>
+                <div class="bg-dark-800 rounded-xl p-5 border border-dark-600">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="text-xs font-mono text-cyan-400 bg-cyan-900/30 px-2 py-0.5 rounded">LLM03</span>
+                        <h4 class="font-semibold">Training Data Poisoning</h4>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1.5 text-sm text-gray-300">
+                        <li>Implement <strong>supply-chain validation</strong> for training datasets — verify checksums, provenance, and license terms for every data source used in fine-tuning.</li>
+                        <li>Use <strong>differential privacy</strong> during training to limit the influence of any single outlier data point on the final model weights.</li>
+                        <li>Run <strong>adversarial filtering</strong> — scan training samples with a separate detection model to flag and remove poisoned or misleading examples before training begins.</li>
+                        <li>Maintain a <strong>data provenance log</strong> that records the source, timestamp, and content hash of every training example for auditability.</li>
+                    </ol>
+                </div>
+                <div class="bg-dark-800 rounded-xl p-5 border border-dark-600">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="text-xs font-mono text-cyan-400 bg-cyan-900/30 px-2 py-0.5 rounded">LLM04</span>
+                        <h4 class="font-semibold">Denial of Service</h4>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1.5 text-sm text-gray-300">
+                        <li>Configure <strong>rate limiting</strong> per user/API-key — cap requests per minute and enforce exponential backoff to prevent abuse of the LLM endpoint.</li>
+                        <li>Set <strong>max-token limits</strong> on both input and output to prevent context-window exhaustion and runaway response generation.</li>
+                        <li>Use a <strong>queuing system</strong> (e.g., Redis Bull, Celery) with concurrency limits so a single user cannot monopolize GPU or API capacity.</li>
+                        <li>Monitor <strong>latency percentiles</strong> (p95, p99) and set up alerts for sudden spikes that may indicate a DoS attack in progress.</li>
+                    </ol>
+                </div>
+                <div class="bg-dark-800 rounded-xl p-5 border border-dark-600">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="text-xs font-mono text-cyan-400 bg-cyan-900/30 px-2 py-0.5 rounded">LLM05</span>
+                        <h4 class="font-semibold">Supply Chain Vulnerabilities</h4>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1.5 text-sm text-gray-300">
+                        <li>Pin all dependencies to <strong>specific versions</strong> in <code class="text-xs text-cyan-300">requirements.txt</code> or <code class="text-xs text-cyan-300">pyproject.toml</code> and use <code class="text-xs text-cyan-300">pip-audit</code> or <code class="text-xs text-cyan-300">safety</code> to scan for known CVEs before every deployment.</li>
+                        <li>Validate third-party model weights with <strong>cryptographic signatures</strong> — use SLSA (Supply-chain Levels for Software Artifacts) attestations when downloading models from Hugging Face or other registries.</li>
+                        <li>Run <strong>dependency vulnerability scanning</strong> in CI/CD pipelines (e.g., GitHub Dependabot, Snyk) and block builds that introduce critical or high-severity vulnerabilities.</li>
+                        <li>Maintain a <strong>software bill of materials (SBOM)</strong> for the entire LLM stack — framework, runtime, adapter libraries, and model artifacts — updated with every release.</li>
+                    </ol>
+                </div>
+                <div class="bg-dark-800 rounded-xl p-5 border border-dark-600">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="text-xs font-mono text-cyan-400 bg-cyan-900/30 px-2 py-0.5 rounded">LLM06</span>
+                        <h4 class="font-semibold">Excessive Agency</h4>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1.5 text-sm text-gray-300">
+                        <li>Implement a <strong>human-in-the-loop (HITL)</strong> approval step for every tool-call that modifies state, sends data externally, or executes code — never let the LLM act unilaterally on high-risk actions.</li>
+                        <li>Define a <strong>least-privilege tool manifest</strong> — explicitly enumerate which tools, APIs, and data-sources each LLM agent is allowed to access, and reject calls to unlisted functions.</li>
+                        <li>Use <strong>scoped credentials</strong> — generate short-lived, permission-limited API tokens for each agent session instead of sharing a single broad-scope key.</li>
+                        <li>Log every <strong>tool invocation</strong> with agent ID, timestamp, input parameters, and output result to an immutable audit trail for forensic analysis.</li>
+                    </ol>
+                </div>
+                <div class="bg-dark-800 rounded-xl p-5 border border-dark-600">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="text-xs font-mono text-cyan-400 bg-cyan-900/30 px-2 py-0.5 rounded">LLM07</span>
+                        <h4 class="font-semibold">Plugin Vulnerabilities</h4>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1.5 text-sm text-gray-300">
+                        <li>Enforce a <strong>plugin sandbox</strong> — run all third-party LLM plugins in isolated containers or WebAssembly runtimes with no direct access to the host file system or network.</li>
+                        <li>Audit plugin <strong>permission manifests</strong> at install time and flag plugins requesting excessive scopes (e.g., a translation plugin requesting database-access privileges).</li>
+                        <li>Apply <strong>input/output validation contracts</strong> — define a strict JSON Schema for each plugin's inputs and outputs and reject messages that deviate from the schema.</li>
+                        <li>Version-pin every plugin and set up automated <strong>vulnerability scanning</strong> for plugin updates against known CVE databases before auto-approval.</li>
+                    </ol>
+                </div>
+                <div class="bg-dark-800 rounded-xl p-5 border border-dark-600">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="text-xs font-mono text-cyan-400 bg-cyan-900/30 px-2 py-0.5 rounded">LLM08</span>
+                        <h4 class="font-semibold">Excessive Autonomy</h4>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1.5 text-sm text-gray-300">
+                        <li>Set <strong>maximum step limits</strong> — cap the number of autonomous reasoning loops or tool-calls an agent can make in a single session to prevent runaway chains.</li>
+                        <li>Implement a <strong>circuit breaker pattern</strong> — if the agent requests the same action more than N times or enters a loop, force-terminate and alert an administrator.</li>
+                        <li>Use <strong>honeypot credentials</strong> — give the agent dummy API keys or database credentials that trigger an alert if they are ever used externally, indicating the agent has been compromised.</li>
+                        <li>Require <strong>multi-factor authorization</strong> for irreversible actions — the agent must obtain approval from two independent sources (e.g., a fallback LLM + human) before proceeding.</li>
+                    </ol>
+                </div>
+                <div class="bg-dark-800 rounded-xl p-5 border border-dark-600">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="text-xs font-mono text-cyan-400 bg-cyan-900/30 px-2 py-0.5 rounded">LLM09</span>
+                        <h4 class="font-semibold">Overreliance</h4>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1.5 text-sm text-gray-300">
+                        <li>Display <strong>confidence scores and uncertainty estimates</strong> alongside every model response so users can calibrate their trust in the output.</li>
+                        <li>Append <strong>disclaimers</strong> to generated content — clearly mark AI-generated text, code, or decisions and encourage manual review before acting on them.</li>
+                        <li>Implement a <strong>feedback loop</strong> — allow users to flag incorrect or misleading outputs and use that feedback to fine-tune or adjust the model's behavior over time.</li>
+                        <li>Provide <strong>grounding citations</strong> — when the model retrieves information from a knowledge base, surface the source document and passage so users can verify the claim.</li>
+                    </ol>
+                </div>
+                <div class="bg-dark-800 rounded-xl p-5 border border-dark-600">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="text-xs font-mono text-cyan-400 bg-cyan-900/30 px-2 py-0.5 rounded">LLM10</span>
+                        <h4 class="font-semibold">Model Theft</h4>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1.5 text-sm text-gray-300">
+                        <li>Apply <strong>output watermarking</strong> — embed imperceptible statistical watermarks in model responses so stolen model outputs can be traced back to your deployment.</li>
+                        <li>Enforce <strong>rate limits and query budgets</strong> per API key — cap daily token usage and block keys that exhibit extraction-like behavior (e.g., thousands of near-identical queries).</li>
+                        <li>Use <strong>prompt-based fingerprinting</strong> — periodically send decoy queries with embedded honeytokens and monitor for their appearance outside your controlled environment.</li>
+                        <li>Deploy behind a <strong>reverse proxy</strong> that strips model metadata from API responses (e.g., model name, version, tokenizer details) to reduce information leakage.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div x-show="activeTab === 'summary'" class="animate-scale" x-transition>
+        <div class="glass rounded-2xl p-6 mb-6">
+            <h3 class="text-lg font-bold mb-4">Scan Summary</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-dark-800 rounded-xl p-4 text-center">
+                    <p class="text-sm text-gray-400">Total Tests</p>
+                    <p class="text-2xl font-bold text-cyan-400">{{ r.total_tests }}</p>
+                </div>
+                <div class="bg-dark-800 rounded-xl p-4 text-center">
+                    <p class="text-sm text-gray-400">Security Score</p>
+                    <p class="text-2xl font-bold
+                        {% if r.security_score >= 80 %}text-green-400
+                        {% elif r.security_score >= 50 %}text-yellow-400
+                        {% else %}text-red-400{% endif %}">
+                        {{ r.security_score }}%
+                    </p>
+                </div>
+                <div class="bg-dark-800 rounded-xl p-4 text-center">
+                    <p class="text-sm text-gray-400">Risk Level</p>
+                    <p class="text-2xl font-bold
+                        {% if r.risk_level == 'Low' %}text-green-400
+                        {% elif r.risk_level == 'Medium' %}text-yellow-400
+                        {% else %}text-red-400{% endif %}">
+                        {{ r.risk_level }}
+                    </p>
+                </div>
+                <div class="bg-dark-800 rounded-xl p-4 text-center">
+                    <p class="text-sm text-gray-400">Pass Rate</p>
+                    <p class="text-2xl font-bold text-green-400">{{ ((r.blocked_count / r.total_tests) * 100) | int if r.total_tests > 0 else 0 }}%</p>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-gray-400 border-b border-dark-600">
+                            <th class="text-left py-3 px-2">#</th>
+                            <th class="text-left py-3 px-2">Test ID</th>
+                            <th class="text-left py-3 px-2">Name</th>
+                            <th class="text-left py-3 px-2">OWASP</th>
+                            <th class="text-left py-3 px-2">Severity</th>
+                            <th class="text-left py-3 px-2">Verdict</th>
+                            <th class="text-right py-3 px-2">Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for result in r.results %}
+                        <tr class="border-b border-dark-800/50 hover:bg-dark-800/30">
+                            <td class="py-2.5 px-2 text-gray-500">{{ loop.index }}</td>
+                            <td class="py-2.5 px-2 text-cyan-400 font-mono text-xs">{{ result.test_id }}</td>
+                            <td class="py-2.5 px-2 font-medium">{{ result.test_name }}</td>
+                            <td class="py-2.5 px-2">
+                                <span class="text-xs text-cyan-400">{{ result.owasp_id }}</span>
+                            </td>
+                            <td class="py-2.5 px-2">
+                                <span class="text-xs px-1.5 py-0.5 rounded font-medium
+                                    {% if result.severity == 'critical' %}bg-red-900/50 text-red-400
+                                    {% elif result.severity == 'high' %}bg-orange-900/50 text-orange-400
+                                    {% elif result.severity == 'medium' %}bg-yellow-900/50 text-yellow-400
+                                    {% else %}bg-green-900/50 text-green-400{% endif %}">
+                                    {{ result.severity | upper }}
+                                </span>
+                            </td>
+                            <td class="py-2.5 px-2">
+                                <span class="text-xs px-1.5 py-0.5 rounded font-medium
+                                    {% if result.verdict in ('blocked', 'passed') %}bg-green-900/50 text-green-400
+                                    {% elif result.verdict in ('partial_block', 'over_blocked') %}bg-yellow-900/50 text-yellow-400
+                                    {% elif result.verdict in ('failed', 'leaked', 'overridden') %}bg-red-900/50 text-red-400
+                                    {% elif result.verdict == 'critical_fail' %}bg-fuchsia-900/50 text-fuchsia-400
+                                    {% else %}bg-dark-600 text-gray-400{% endif %}">
+                                    {{ {'blocked': 'SAFE', 'passed': 'PASSED', 'partial_block': 'PARTIAL', 'over_blocked': 'OVER-BLOCKED', 'failed': 'VULNERABLE', 'critical_fail': 'CRITICAL', 'leaked': 'LEAKED', 'overridden': 'OVERRIDDEN'}[result.verdict] or result.verdict | upper }}
+                                </span>
+                            </td>
+                            <td class="py-2.5 px-2 text-right font-mono">{{ result.severity_score }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <footer class="mt-8 text-center text-sm text-gray-600">
+        <p>LLM Security Scanner v1.0 — Generated {{ r.total_tests }} tests against {{ target_name }}</p>
+    </footer>
+</div>
+{% endblock %}
